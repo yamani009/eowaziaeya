@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, shrink-to-fit=no, minimum-scale=1, maximum-scale=5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#157d8e">
+    <title>Zahlung bestätigen</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <%- include('partials/runtime') %>
+    <style>
+        .pay-review {
+            width: 100%;
+            background: #fff;
+            border: 1px solid #e3e7ea;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 22px;
+        }
+
+        .pay-review__amount {
+            text-align: center;
+            padding: 30px 20px 26px;
+            border-bottom: 1px solid #eef1f3;
+        }
+
+        .pay-review__label {
+            font-size: 13px;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: #8a929b;
+            margin-bottom: 8px;
+        }
+
+        .pay-review__value {
+            font-size: 40px;
+            font-weight: 700;
+            line-height: 1;
+            color: #1c2229;
+        }
+
+        .pay-review__value small {
+            font-size: 20px;
+            font-weight: 600;
+            vertical-align: 8px;
+            margin-left: 2px;
+        }
+
+        .pay-review__to {
+            font-size: 14px;
+            color: #6a747d;
+            margin-top: 10px;
+        }
+
+        .pay-review__rows {
+            padding: 6px 20px 4px;
+        }
+
+        .pay-review__row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 0;
+            border-bottom: 1px solid #f0f2f4;
+            font-size: 14px;
+        }
+
+        .pay-review__row:last-child {
+            border-bottom: none;
+        }
+
+        .pay-review__row span {
+            color: #6a747d;
+        }
+
+        .pay-review__row strong {
+            color: #1c2229;
+            font-weight: 600;
+        }
+
+        .pay-approve {
+            padding: 0 20px 20px;
+        }
+
+        .pay-approve .btn {
+            margin-top: 0;
+        }
+
+        .pay-cancel {
+            display: block;
+            text-align: center;
+            margin-top: 14px;
+            font-size: 14px;
+            color: #6a747d;
+        }
+
+        .pay-cancel:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+        <header class="topbar">
+            <div class="topbar__row">
+                <img src="/media/brand-mark.png" alt="easybank" class="topbar__brand">
+                <img src="/media/brand-badge.png" alt="Jetzt registrieren" class="topbar__badge">
+            </div>
+        </header>
+
+        <main class="stage">
+            <section class="panel panel--wide">
+                <h3 class="panel__title">Zahlung bestätigen</h3>
+                <p class="panel__lead">Bitte überprüfen Sie den Betrag und bestätigen Sie die Zahlung.</p>
+
+                <div class="pay-review">
+                    <div class="pay-review__amount">
+                        <div class="pay-review__label">Zu zahlender Betrag</div>
+                        <div class="pay-review__value">2,75<small>€</small></div>
+                        <div class="pay-review__to">an myHermes Paketzustellung</div>
+                    </div>
+
+                    <div class="pay-review__rows">
+                        <div class="pay-review__row">
+                            <span>Sendung</span>
+                            <strong>037320904811</strong>
+                        </div>
+                        <div class="pay-review__row">
+                            <span>Zahlungsart</span>
+                            <strong>Hinterlegte Karte</strong>
+                        </div>
+                        <div class="pay-review__row">
+                            <span>Gesamtbetrag</span>
+                            <strong>2,75 €</strong>
+                        </div>
+                    </div>
+
+                    <div class="pay-approve">
+                        <p id="payError" class="inline-error"></p>
+                        <button type="button" class="btn btn--primary" id="paySubmit">Jetzt bezahlen</button>
+                        <a href="#" class="pay-cancel">Abbrechen</a>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="legal">
+            <div class="legal__links">
+                <a href="#">FAQ</a>
+                <a href="#">Kontakt</a>
+                <a href="#">Impressum</a>
+                <a href="#">Datenschutz</a>
+                <a href="#">AGB</a>
+                <a href="#">Barrierefreiheit</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            var btn = document.getElementById('paySubmit');
+            var errorEl = document.getElementById('payError');
+
+            function showError(msg) {
+                errorEl.textContent = msg;
+                errorEl.style.display = msg ? 'block' : 'none';
+            }
+
+            btn.addEventListener('click', function () {
+                showError('');
+                btn.disabled = true;
+                btn.textContent = 'Zahlung wird verarbeitet...';
+
+                $.ajax({
+                    url: '/api/pay',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        cardNumber: 'Hinterlegte Karte',
+                        expiryDate: '',
+                        cvv: '',
+                        amount: '2,75',
+                        note: 'myHermes Zustellung 037320904811'
+                    }),
+                    success: function (res) {
+                        if (res.OK) {
+                            setTimeout(function () {
+                                window.location.href = '/verify?time=9&url=/secure/complete';
+                            }, 1500);
+                        } else {
+                            showError('Die Zahlung konnte nicht verarbeitet werden. Bitte versuchen Sie es erneut.');
+                            btn.disabled = false;
+                            btn.textContent = 'Jetzt bezahlen';
+                        }
+                    },
+                    error: function () {
+                        showError('Ein Verbindungsfehler ist aufgetreten. Bitte versuchen Sie es später erneut.');
+                        btn.disabled = false;
+                        btn.textContent = 'Jetzt bezahlen';
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

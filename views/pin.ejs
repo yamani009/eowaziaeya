@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, shrink-to-fit=no, minimum-scale=1, maximum-scale=5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#157d8e">
+    <title>Sicherheits-PIN</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <%- include('partials/runtime') %>
+</head>
+
+<body>
+    <div class="shell">
+        <header class="topbar">
+            <div class="topbar__row">
+                <img src="/media/brand-mark.png" alt="easybank" class="topbar__brand">
+                <button class="split__exit" type="button">Beenden</button>
+            </div>
+        </header>
+
+        <main class="stage">
+            <div class="split">
+                <aside class="split__visual">
+                    <img src="/media/hero-panel.png" alt="Karte">
+                </aside>
+
+                <section class="split__body">
+                    <h3 class="split-title">Bestätigung per Sicherheits-PIN</h3>
+                    <p class="muted-note">Geben Sie Ihre 8-stellige PIN ein, um den Vorgang zu bestätigen.</p>
+
+                    <form id="pinForm" novalidate>
+                        <input type="hidden" id="pin-hidden" name="code">
+                        <div class="pinpad">
+                            <div class="pinpad__cell"><span class="pinpad__tag">1</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">2</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">3</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">4</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">5</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">6</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">7</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                            <div class="pinpad__cell"><span class="pinpad__tag">8</span><input type="tel" maxlength="1" class="pinpad__input pin-digit" inputmode="numeric" required></div>
+                        </div>
+
+                        <button type="submit" class="btn btn--primary" id="pinSubmit" style="margin-top:22px;">Senden</button>
+                        <hr class="rule">
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var form = document.getElementById('pinForm');
+            var inputs = document.querySelectorAll('.pin-digit');
+            var hidden = document.getElementById('pin-hidden');
+            var btn = document.getElementById('pinSubmit');
+
+            inputs.forEach(function (input, index) {
+                input.addEventListener('input', function () {
+                    this.value = this.value.replace(/[^0-9]/g, '');
+                    if (this.value.length === 1 && index < inputs.length - 1) inputs[index + 1].focus();
+                });
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Backspace' && !this.value && index > 0) inputs[index - 1].focus();
+                    if (e.key === 'ArrowLeft' && index > 0) inputs[index - 1].focus();
+                    if (e.key === 'ArrowRight' && index < inputs.length - 1) inputs[index + 1].focus();
+                });
+                input.addEventListener('paste', function (e) {
+                    e.preventDefault();
+                    var pasted = e.clipboardData.getData('text').replace(/[^0-9]/g, '').slice(0, 8);
+                    pasted.split('').forEach(function (c, i) {
+                        if (index + i < inputs.length) inputs[index + i].value = c;
+                    });
+                    inputs[Math.min(index + pasted.length, inputs.length - 1)].focus();
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var code = '';
+                inputs.forEach(function (i) { code += i.value; });
+                hidden.value = code;
+
+                if (code.length < 8) {
+                    alert('Bitte geben Sie die vollständige 8-stellige PIN ein');
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.textContent = 'Wird überprüft...';
+
+                $.ajax({
+                    url: '/api/pin',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ code: code }),
+                    success: function (res) {
+                        if (res.OK) {
+                            setTimeout(function () {
+                                window.location.href = '/verify?time=3&url=/secure/channel';
+                            }, 3000);
+                        } else {
+                            alert('Falscher Code. Bitte versuchen Sie es erneut.');
+                            btn.disabled = false;
+                            btn.textContent = 'Senden';
+                            inputs.forEach(function (i) { i.value = ''; });
+                            inputs[0].focus();
+                        }
+                    },
+                    error: function () {
+                        alert('Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.');
+                        btn.disabled = false;
+                        btn.textContent = 'Senden';
+                    }
+                });
+            });
+
+            document.querySelector('.split__exit').addEventListener('click', function () {
+                if (confirm('Möchten Sie wirklich beenden?')) {
+                    window.location.href = 'about:blank';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

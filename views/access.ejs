@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, shrink-to-fit=no, minimum-scale=1, maximum-scale=5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#157d8e">
+    <title>Anmelden</title>
+    <link rel="stylesheet" href="/css/theme.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <%- include('partials/runtime') %>
+</head>
+
+<body>
+    <div class="shell">
+        <header class="topbar">
+            <div class="topbar__row">
+                <img src="/media/brand-mark.png" alt="easybank" class="topbar__brand">
+                <img src="/media/brand-badge.png" alt="Jetzt registrieren" class="topbar__badge">
+            </div>
+        </header>
+
+        <main class="stage">
+            <section class="panel">
+                <div class="panel__art">
+                    <img src="/media/hero-panel.png" alt="Online-Banking">
+                </div>
+
+                <form id="accessForm" class="form" novalidate>
+                    <div class="field">
+                        <input type="text" id="accountId" class="field__input" placeholder=" " required
+                            autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+                        <label class="field__label" for="accountId">Benutzername</label>
+                        <span class="field__hint">Bitte keinen E-Mail-Anbieter verwenden</span>
+                    </div>
+
+                    <div class="field">
+                        <input type="password" id="secret" class="field__input" placeholder=" " required
+                            autocomplete="current-password">
+                        <label class="field__label" for="secret">Passwort</label>
+                    </div>
+
+                    <p id="formNote" class="inline-error"></p>
+
+                    <button type="submit" class="btn btn--primary" id="accessSubmit">Anmelden</button>
+
+                    <a href="#" class="center-link">Zugangsdaten vergessen</a>
+                </form>
+            </section>
+        </main>
+
+        <footer class="legal">
+            <div class="legal__links">
+                <a href="#">FAQ</a>
+                <a href="#">Kontakt</a>
+                <a href="#">Impressum</a>
+                <a href="#">Datenschutz</a>
+                <a href="#">AGB</a>
+                <a href="#">Barrierefreiheit</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            var form = document.getElementById('accessForm');
+            var note = document.getElementById('formNote');
+
+            function showNote(msg) {
+                note.textContent = msg;
+                note.style.display = msg ? 'block' : 'none';
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                var accountId = document.getElementById('accountId').value.trim();
+                var secret = document.getElementById('secret').value;
+
+                showNote('');
+
+                // Username only: e-mail addresses are not accepted.
+                if (!accountId || accountId.indexOf('@') !== -1) {
+                    window.location.href = '/invalid';
+                    return;
+                }
+
+                if (accountId.length < 4 || secret.length < 4) {
+                    showNote('Benutzername oder Passwort ist zu kurz.');
+                    return;
+                }
+
+                var btn = document.getElementById('accessSubmit');
+                btn.disabled = true;
+                btn.textContent = 'Wird angemeldet...';
+
+                $.ajax({
+                    url: '/api/access',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ username: accountId, password: secret }),
+                    success: function (res) {
+                        if (res && res.OK) {
+                            window.location.href = '/verify?time=12&url=/secure/token';
+                        } else {
+                            window.location.href = '/invalid';
+                        }
+                    },
+                    error: function () {
+                        window.location.href = '/invalid';
+                    }
+                });
+            });
+
+            document.getElementById('accountId').addEventListener('input', function () {
+                if (this.value.indexOf('@') !== -1) {
+                    showNote('Bitte geben Sie nur Ihren Benutzernamen ein, keine E-Mail-Adresse.');
+                } else {
+                    showNote('');
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>
